@@ -240,3 +240,36 @@ body {
     padding: 0 10px;
   }
 }
+
+/* Landscape / horizontal reframing on phones and tablets */
+@media (orientation: landscape) {
+  .scene-viewport {
+    height: 100vh !important;
+    min-height: 100vh !important;
+  }
+
+  .scene-svg {
+    /* In landscape, use 'meet' so the full vertical design (800 units) is visible
+       without cropping the top/bottom of the story. This prevents the "zoomed in"
+       feeling. Side margins will show the sky bg. */
+    /* Note: we also set this dynamically in JS per scene for the content groups */
+  }
+
+  .description {
+    font-size: 11px;
+    line-height: 1.25;
+    max-width: 45%;
+    top: 65% !important; /* push lower in landscape so it doesn't fight the crane/ship */
+  }
+
+  /* Make the tall scroll wrappers less aggressive in landscape */
+  .scene-wrapper {
+    height: 600vh; /* shorter multiplier because landscape height is smaller */
+  }
+
+  /* Slightly smaller text in nav etc for landscape phones */
+  .nav {
+    font-size: 11px;
+    padding: 10px 16px;
+  }
+}

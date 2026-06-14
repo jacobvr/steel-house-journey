@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useScroll, useTransform } from 'framer-motion';
 
 export function ShipLoadingScene() {
@@ -35,6 +35,11 @@ export function ShipLoadingScene() {
   const surfacePathRef = useRef<SVGPathElement>(null);
   const containerGRef = useRef<SVGGElement>(null);
   const cableRef = useRef<SVGLineElement>(null);
+
+  // For reframing in landscape (iPhone etc.)
+  const svgRef = useRef<SVGSVGElement>(null);
+  const actionGRef = useRef<SVGGElement>(null);
+  const [isLandscape, setIsLandscape] = useState(false);
 
   // Pure native requestAnimationFrame loop.
   // Real elapsed time via performance.now() for reliable continuous motion (independent of any scroll or framer values).
@@ -96,6 +101,33 @@ export function ShipLoadingScene() {
     return unsub;
   }, [containerTopY]);
 
+  // Landscape detection + reframing for horizontal views (e.g. iPhone landscape feels "zoomed in")
+  useEffect(() => {
+    const mql = window.matchMedia('(orientation: landscape)');
+    const update = () => setIsLandscape(mql.matches);
+    update();
+    mql.addEventListener('change', update);
+    window.addEventListener('resize', update); // safety for visualViewport changes
+    return () => {
+      mql.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  // Dynamically set preserveAspectRatio and vertically shift the main action (ship+crane+container)
+  // so the important content is better framed when the device aspect is very wide.
+  useEffect(() => {
+    if (svgRef.current) {
+      svgRef.current.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    }
+    if (actionGRef.current) {
+      // In landscape, shift the action content upward in viewBox units so the ship/crane
+      // isn't stuck at the bottom of the fully-visible 800-unit design.
+      const shift = isLandscape ? -70 : 0;
+      actionGRef.current.setAttribute('transform', `translate(0, ${shift})`);
+    }
+  }, [isLandscape]);
+
   // Simple wave path helper — static per layer (different base/amp/freq for visual variety)
   // We drive "up and down" purely via direct `transform="translate(0, DELTA)"` set on the elements every frame (no horizontal).
   const makeWavePath = (baseY: number, amp: number, freq: number) => {
@@ -122,9 +154,10 @@ export function ShipLoadingScene() {
         style={{ background: '#0a0f1c' }}
       >
         <svg
+          ref={svgRef}
           className='scene-svg'
           viewBox='0 0 1200 800'
-          preserveAspectRatio='xMidYMid slice'
+          preserveAspectRatio='xMidYMid meet'
         >
           {/* Sky - light blue (starts right away, no black fade) */}
           <rect x='0' y='0' width='1200' height='800' fill='#a8d5ff' />
@@ -153,6 +186,11 @@ export function ShipLoadingScene() {
           {/* Shore / dock on the right-most side (crane stands on this concrete pier, separate from the water/ship) */}
           <rect x="880" y="545" width="320" height="100" fill="#555555" />
           <rect x="880" y="545" width="320" height="6" fill="#444444" />
+
+          {/* Main action group (ship + crane + lowering container) — we apply a vertical
+              shift in landscape so the key content isn't pinned to the bottom of the
+              fully-visible design when using 'meet'. */}
+          <g ref={actionGRef}> 
 
           {/* Huge freight ship - half size, realistic shape, red hull, 20+ containers on deck */}
           <g>
@@ -274,6 +312,7 @@ export function ShipLoadingScene() {
             strokeWidth="3.5"
             strokeLinecap="round"
           />
+          </g> {/* /actionGRef */}
         </svg>
 
         {/* Placeholder text for the scene (will refine with user) */}

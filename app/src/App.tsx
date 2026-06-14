@@ -14,7 +14,6 @@ function App() {
       const scroll = window.scrollY;
       const scene = document.querySelector('.scene-wrapper') as HTMLElement | null;
       if (scene) {
-        const rect = scene.getBoundingClientRect();
         const start = scene.offsetTop - window.innerHeight * 0.1;
         const end = scene.offsetTop + scene.offsetHeight - window.innerHeight * 0.5;
         const p = Math.max(0, Math.min(1, (scroll - start) / (end - start)));

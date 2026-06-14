@@ -32,12 +32,6 @@ export function FactoryScene() {
   // Red sparking laser runs from BOTTOM to TOP as scroll advances
   const laserTravel = useTransform(weldProgress, [0, 1], [655, 145]);
 
-  // Derived positions so framer gets clean MotionValues (avoids NaN in SVG attrs)
-  const headTop = useTransform(laserTravel, (v) => v - 38);
-  const headBottom = useTransform(laserTravel, (v) => v + 38);
-  const haloTop = useTransform(laserTravel, (v) => v - 55);
-  const haloBottom = useTransform(laserTravel, (v) => v + 55);
-
   // Extra spread for flying sparks
   const sparkSpread = useTransform(weldProgress, [0, 1], [0, 26]);
 
@@ -45,7 +39,7 @@ export function FactoryScene() {
   const sparkAnim = useMotionValue(0);
 
   useEffect(() => {
-    let controls;
+    let controls: { stop: () => void } | null = null;
     const startConstantSparks = () => {
       // Loop the spark animation continuously while in laser phase
       controls = animate(sparkAnim, 100, {
@@ -90,76 +84,7 @@ export function FactoryScene() {
     };
   };
 
-  // Derived clean MotionValues for spark positions (framer needs direct MotionValues for SVG attrs)
-  const s1Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 - 14 - s * 0.55 + Math.sin(t * 0.8) * 4,
-  );
-  const s1Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v - 12 + Math.sin(t * 1.2) * 6,
-  );
-  const s2Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 - 22 - s * 0.9 + Math.sin(t * 0.6 + 1) * 5,
-  );
-  const s2Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v + 19 + Math.sin(t * 0.9 + 2) * 7,
-  );
-  const s3Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 - 8 - s * 0.3 + Math.sin(t * 1.1) * 3,
-  );
-  const s3Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v + 38 + Math.sin(t * 0.7 + 0.5) * 5,
-  );
-  const s4Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 + 13 + s * 0.6 + Math.sin(t * 0.75) * 4,
-  );
-  const s4Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v - 18 + Math.sin(t * 1.3 + 1.5) * 6,
-  );
-  const s5Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 + 19 + s * 0.85 + Math.sin(t * 0.5 + 3) * 5,
-  );
-  const s5Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v + 14 + Math.sin(t * 1.0 + 2.5) * 8,
-  );
-  const s6Cx = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 + 7 + s * 0.25 + Math.sin(t * 0.95) * 3,
-  );
-  const s6Cy = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v + 42 + Math.sin(t * 0.65 + 1) * 4,
-  );
 
-  // Streak ends (to avoid expression NaN on motion attrs)
-  const streak1X2 = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 - 29 - s * 1.1 + Math.sin(t * 1.4) * 3,
-  );
-  const streak1Y2 = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v - 25 + Math.sin(t * 0.8) * 4,
-  );
-  const streak2X2 = useTransform(
-    [sparkSpread, sparkAnim],
-    ([s, t]) => 600 + 27 + s * 1.05 + Math.sin(t * 1.2 + 2) * 4,
-  );
-  const streak2Y2 = useTransform(
-    [laserTravel, sparkAnim],
-    ([v, t]) => v - 31 + Math.sin(t * 0.7) * 5,
-  );
-
-  // The centered description text (fades; plates will cover it fully)
-  const textOpacity = useTransform(progress, [0.58, 0.88], [1, 0.1]);
 
   return (
     <div ref={containerRef} className='scene-wrapper'>
@@ -171,7 +96,7 @@ export function FactoryScene() {
         <svg
           className='scene-svg'
           viewBox='0 0 1200 800'
-          preserveAspectRatio='xMidYMid slice'
+          preserveAspectRatio='xMidYMid meet'
         >
           {/* Dark background */}
           <rect x='0' y='0' width='1200' height='800' fill='#0a0f1c' />
@@ -256,6 +181,7 @@ export function FactoryScene() {
           <g>
             <foreignObject x='150' y='305' width='900' height='160'>
               <div
+                // @ts-expect-error - xmlns is valid on div inside foreignObject for XHTML
                 xmlns='http://www.w3.org/1999/xhtml'
                 style={{
                   fontFamily:
@@ -434,8 +360,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 - 18 - s * 0.65 + Math.sin(t * 2.2) * 3,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 - 18 - (s as number) * 0.65 + Math.sin((t as number) * 2.2) * 3,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -450,8 +376,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 - 26 - s * 0.55 + Math.sin(t * 1.6 + 1) * 4,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 - 26 - (s as number) * 0.55 + Math.sin((t as number) * 1.6 + 1) * 4,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -464,8 +390,8 @@ export function FactoryScene() {
               />
               <motion.circle
                 cx={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 - 32 - s * 0.8 + Math.sin(t * 3.1) * 2,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 - 32 - (s as number) * 0.8 + Math.sin((t as number) * 3.1) * 2,
                 )}
                 cy={useTransform(laserTravel, (v) => v + 2)}
                 r='1.6'
@@ -478,8 +404,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 + 17 + s * 0.7 + Math.sin(t * 1.9 + 0.5) * 3,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 + 17 + (s as number) * 0.7 + Math.sin((t as number) * 1.9 + 0.5) * 3,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -494,8 +420,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 + 25 + s * 0.6 + Math.sin(t * 2.7 + 2) * 4,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 + 25 + (s as number) * 0.6 + Math.sin((t as number) * 2.7 + 2) * 4,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -508,8 +434,8 @@ export function FactoryScene() {
               />
               <motion.circle
                 cx={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 + 30 + s * 0.85 + Math.sin(t * 2.8) * 2.5,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 + 30 + (s as number) * 0.85 + Math.sin((t as number) * 2.8) * 2.5,
                 )}
                 cy={useTransform(laserTravel, (v) => v - 1)}
                 r='1.5'
@@ -522,8 +448,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 - 14 - s * 0.4 + Math.sin(t * 3.4 + 3) * 2,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 - 14 - (s as number) * 0.4 + Math.sin((t as number) * 3.4 + 3) * 2,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -538,8 +464,8 @@ export function FactoryScene() {
                 x1='600'
                 y1={laserTravel}
                 x2={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 + 13 + s * 0.45 + Math.sin(t * 2.0 + 1.5) * 3,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 + 13 + (s as number) * 0.45 + Math.sin((t as number) * 2.0 + 1.5) * 3,
                 )}
                 y2={useTransform(
                   laserTravel,
@@ -554,8 +480,8 @@ export function FactoryScene() {
               {/* Tiny embers / extra dots flying further out */}
               <motion.circle
                 cx={useTransform(
-                  [sparkSpread, sparkAnim],
-                  ([s, t]) => 600 - 38 - s * 1.1 + Math.sin(t * 4.2) * 3,
+                  [sparkSpread, sparkAnim] as const,
+                  ([s, t]) => 600 - 38 - (s as number) * 1.1 + Math.sin((t as number) * 4.2) * 3,
                 )}
                 cy={useTransform(
                   laserTravel,
